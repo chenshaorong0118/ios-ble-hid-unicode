@@ -2,9 +2,23 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
+> **Part of `iHIDCore`** — *Open-source HID capabilities for Apple devices.*
+
 **Direct Apple iOS UTF-16LE Unicode HID input (including supplementary-plane characters & Emoji) on unjailbroken iOS over standard BLE HID (`Usage Page 0x10`) using an ESP32-S3 — 25 bytes of HID descriptor, ~184 CJK chars/s, zero iOS App, zero clipboard mutation, zero Shortcuts, zero custom keyboard, and zero IME switching.**
 
 > Verified on an unjailbroken **iPhone 17 Pro (iOS 27)** with **ESP32-S3-PICO-1** (`NimBLE-Arduino 2.5.1`, `esp32:esp32 3.3.12`).
+
+---
+
+## iHIDCore Family
+
+| Repository | Capability | HID Usage Page / Transport | Status |
+| :--- | :--- | :--- | :--- |
+| **[ios-ble-hid-unicode](https://github.com/chenshaorong0118/ios-ble-hid-unicode)** | Direct UTF-16LE Unicode & Emoji input (~184 chars/s) | `0x10` Unicode (BLE / USB-compatible) | Available |
+| **[ios-ble-hid-multitouch](https://github.com/chenshaorong0118/ios-ble-hid-multitouch)** | 5-finger absolute multi-touch & 4-orientation mapping | `0x0D` Digitizer + `0x0C` Consumer (BLE / USB-compatible) | Available |
+| `ios-ble-hid-bci` | Brain-Computer Interface UI scan & control *(research)* | `0x60` BCI | Exploring |
+| `ios-ble-hid-braille` | VoiceOver Braille display feedback *(research)* | `0x41` Braille | Planned |
+| `ios-ble-hid-telephony` | Telephony & system control mapping *(research)* | `0x0B` Telephony / `0x0C` Consumer | Planned |
 
 ---
 

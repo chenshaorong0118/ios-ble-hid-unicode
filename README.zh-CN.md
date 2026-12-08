@@ -2,9 +2,23 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
+> **隶属于 `iHIDCore` 技术体系** — *Open-source HID capabilities for Apple devices.*
+
 **基于 ESP32-S3 与标准 BLE HID（`Usage Page 0x10`）实现免越狱 Apple iOS 原生 UTF-16LE Unicode 硬件输入（实测支持含辅助平面与 Emoji 序列）—— 仅需 25 字节 HID 描述符、最高 ~184 汉字/秒，零 App、零剪贴板污染、零快捷指令、零自定义输入法、无需切换键盘。**
 
 > 已在免越狱 **iPhone 17 Pro（iOS 27）** + **ESP32-S3-PICO-1**（`NimBLE-Arduino 2.5.1`，`esp32:esp32 3.3.12`）真机实测验证。
+
+---
+
+## iHIDCore 技术矩阵
+
+| 仓库 | 核心能力 | HID Usage Page / 传输 | 状态 |
+| :--- | :--- | :--- | :--- |
+| **[ios-ble-hid-unicode](https://github.com/chenshaorong0118/ios-ble-hid-unicode)** | 原生 UTF-16LE Unicode & Emoji 输入（~184 字/秒） | `0x10` Unicode（BLE / 兼容 USB） | 已发布 |
+| **[ios-ble-hid-multitouch](https://github.com/chenshaorong0118/ios-ble-hid-multitouch)** | 5 指绝对多点触控 + 4 方向横竖屏映射 | `0x0D` Digitizer + `0x0C` Consumer（BLE / 兼容 USB） | 已发布 |
+| `ios-ble-hid-bci` | 脑机接口 UI 扫描与控制 *(探索中)* | `0x60` BCI | 研究中 |
+| `ios-ble-hid-braille` | VoiceOver 盲文显示器输出解析 *(规划中)* | `0x41` Braille | 规划中 |
+| `ios-ble-hid-telephony` | 电话与系统级快捷键映射 *(规划中)* | `0x0B` Telephony / `0x0C` Consumer | 规划中 |
 
 ---
 
