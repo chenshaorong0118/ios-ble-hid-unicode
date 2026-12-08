@@ -151,7 +151,7 @@ arduino-cli upload  -b "$FQBN" -p <PORT> firmware/ios_ble_hid_unicode
 | **[ios-ble-hid-multitouch](https://github.com/chenshaorong0118/ios-ble-hid-multitouch)** | 5 指绝对多点触控 + 4 方向横竖屏映射 | `0x0D` Digitizer + `0x0C` Consumer（BLE / 兼容 USB） | 已发布 |
 | **[ios-ble-hid-bci](https://github.com/chenshaorong0118/ios-ble-hid-bci)** | 苹果脑机接口双向 UI 扫描反馈与编号选控 | `0x60` BCI（BLE / 兼容 USB） | 已发布 |
 | `ios-ble-hid-braille` | VoiceOver 盲文显示器输出解析 *(规划中)* | `0x41` Braille | 规划中 |
-| `ios-ble-hid-telephony` | 电话与系统级快捷键映射 *(规划中)* | `0x0B` Telephony / `0x0C` Consumer | 规划中 |
+| **[ios-ble-hid-telephony](https://github.com/chenshaorong0118/ios-ble-hid-telephony)** | 电话与 Consumer 系统快捷键实测矩阵 | `0x0B` Telephony + `0x0C` Consumer（BLE / 兼容 USB） | 已发布 |
 
 ---
 
