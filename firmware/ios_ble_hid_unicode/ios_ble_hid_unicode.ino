@@ -336,7 +336,10 @@ static void setupBle() {
   bleHid = new NimBLEHIDDevice(bleServer);
   bleHid->setReportMap(bleReportMap, sizeof(bleReportMap));
   bleHid->setManufacturer("Unicode PoC v2");
-  bleHid->setPnp(2, 0x303A, 0x8421, 0x0101);
+  // Test-only PnP ID (pid.codes 0x1209:0x0001, reserved for private/in-house testing).
+  // Do NOT ship commercial hardware with this ID; obtain your own VID/PID (e.g. via USB-IF,
+  // Espressif PID allocation, or Bluetooth SIG Company Identifier) before distributing products.
+  bleHid->setPnp(0x02, 0x1209, 0x0001, 0x0100);
   bleHid->setHidInfo(0, 3);
   for (int i = 0; i < 4; i++) bleIn[i] = bleHid->getInputReport(i + 1);
   bleHid->getOutputReport(1)->setValue(uint8_t(0));

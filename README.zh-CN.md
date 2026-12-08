@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-**基于 ESP32-S3 与标准 BLE HID（`Usage Page 0x10`）实现免越狱 iOS 原生全量 Unicode & Emoji 硬件输入 —— 仅需 25 字节 HID 描述符、最高 ~184 汉字/秒，零 App、零剪贴板污染、零快捷指令、零自定义输入法、无需切换键盘。**
+**基于 ESP32-S3 与标准 BLE HID（`Usage Page 0x10`）实现免越狱 Apple iOS 原生 UTF-16LE Unicode 硬件输入（实测支持含辅助平面与 Emoji 序列）—— 仅需 25 字节 HID 描述符、最高 ~184 汉字/秒，零 App、零剪贴板污染、零快捷指令、零自定义输入法、无需切换键盘。**
 
 > 已在免越狱 **iPhone 17 Pro（iOS 27）** + **ESP32-S3-PICO-1**（`NimBLE-Arduino 2.5.1`，`esp32:esp32 3.3.12`）真机实测验证。
 
@@ -30,9 +30,9 @@ https://github.com/user-attachments/assets/39b6d37b-4997-4a29-aac7-135f25214bfb
 | **本方案：HID Unicode（`0x10`）** | **25 字节描述符直发 UTF-16 码元** | **零 App、零剪贴板、零输入法切换、无视中文拼音拦截、高达 ~184 汉字/秒** |
 
 ### 为什么此前几乎没人用？
-Windows 和 Linux（`evdev`）普遍不处理 USB HID `Usage Page 0x10 (Unicode)`，因此 QMK 等跨平台固件社区长期将其视为“无跨平台价值”。
+USB-IF HID Usage Tables 对 `Usage Page 0x10 (Unicode)` 的原始定义停留在历史上的 16-bit UCS-2（BMP 平面），且 **Windows 与 Linux（`evdev`）普遍不将其翻译为文本输入**，因此 QMK 等跨平台固件社区长期未采用它。
 
-但 **Apple 的 `IOHIDFamily`（`kHIDPage_Unicode = 0x10`）在系统底层原生完整实现了该页面**：将收到的 16-bit Usage ID 作为 UTF-16 码元直接送入文本输入管线，并且**原生支持 UTF-16 代理对（Surrogate Pairs）拼合与 ZWJ 复合 Emoji**。对于面向 iPhone / iPad 的外设而言，这是一条藏在标准 HID 规范里的零依赖原生文本通道。
+但 **Apple 的 `IOHIDFamily`（`kHIDPage_Unicode = 0x10`）原生将 16-bit Usage ID 作为 UTF-16LE 码元送入系统文本输入管线**，并且真机实测表明 iOS 当前实现能够正确拼合顺序发送的 **UTF-16 代理对（Emoji 等辅助平面字符）** 与 **ZWJ 复合序列**。需要注意的是，BMP 字符有明确 HID 标准依据，而辅助平面 Emoji 依赖苹果当前实现对 UTF-16 序列的处理，并非所有 HID 主机通用保证。
 
 ---
 
@@ -137,9 +137,11 @@ arduino-cli upload  -b "$FQBN" -p <PORT> firmware/ios_ble_hid_unicode
 - **快捷键分工**：组合快捷键（`Cmd+C/V/A`）、退格键、方向键仍需保留在标准键盘（`Usage Page 0x07`）中。
 - **生产发包间隔建议**：虽然 `5 ms` Fast-Switch 实测 45/45 零丢字，但长文本在复杂无线环境下建议默认取 `8–12 ms` 留足安全余量。
 
+- **硬件标识与认证**：示例固件中使用 `pid.codes` 预留的本地测试专用 PnP ID（`0x1209:0x0001`），仅限研发测试。商业产品上市分发前须申请独立的合法 VID/PID，并按地区法规完成 Bluetooth SIG Qualification 与无线电认证。
+
 ## 开源协议与商业授权
 
-本项目采用**双授权模式（Dual License）**：
+本项目基于 **[GNU AGPL-3.0-or-later](LICENSE)** 开源，并**单独提供商业授权**：
 
-- **开源协议 — [GNU AGPL-3.0](LICENSE)**：个人学习、科研及兼容 AGPL-3.0 的开源项目可免费使用。任何基于本代码修改、分发固件或提供网络服务的衍生作品，均须以 AGPL-3.0 公开全部源码。
-- **商业授权**：如需将本代码或固件集成至**闭源固件、商业硬件产品或专有 SDK/服务**中而不受 AGPL-3.0 开源义务约束，请联系作者（`@chenshaorong0118`）获取商业授权。
+- **开源使用（`AGPL-3.0-or-later`）**：个人学习、私下修改自用以及兼容 AGPL-3.0 的开源项目可免费使用。若向他人分发修改后的固件，或依据 AGPL 第 13 条通过网络向用户提供修改版服务，须遵守相应的完整源码提供义务。仅通过标准 HID 协议与其他应用交互不会自动使外部程序成为 AGPL 衍生作品。
+- **商业授权**：如需将本代码或固件集成至**闭源固件、商业硬件产品或专有 SDK/服务**中而不受 AGPL-3.0 开源义务约束，请联系作者（`@chenshaorong0118`）另行获取商业授权。

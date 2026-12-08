@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-**Direct, full-Unicode & Emoji text injection on unjailbroken iOS over standard BLE HID (`Usage Page 0x10`) using an ESP32-S3 — 25 bytes of HID descriptor, ~184 CJK chars/s, zero iOS App, zero clipboard mutation, zero Shortcuts, zero custom keyboard, and zero IME switching.**
+**Direct Apple iOS UTF-16LE Unicode HID input (including supplementary-plane characters & Emoji) on unjailbroken iOS over standard BLE HID (`Usage Page 0x10`) using an ESP32-S3 — 25 bytes of HID descriptor, ~184 CJK chars/s, zero iOS App, zero clipboard mutation, zero Shortcuts, zero custom keyboard, and zero IME switching.**
 
 > Verified on an unjailbroken **iPhone 17 Pro (iOS 27)** with **ESP32-S3-PICO-1** (`NimBLE-Arduino 2.5.1`, `esp32:esp32 3.3.12`).
 
@@ -30,9 +30,9 @@ Every conventional workaround comes with painful trade-offs:
 | **This PoC: HID Unicode (`0x10`)** | **25-byte HID descriptor sending UTF-16 code units** | **Zero app, zero clipboard, zero IME switching, bypasses CJK composition, up to ~184 CJK chars/s** |
 
 ### Why Has This Been Overlooked?
-Cross-platform keyboard projects (such as QMK) rightly note that **Windows and Linux (`evdev`) generally do not translate USB HID `Usage Page 0x10` (Unicode) into text input**, so most firmware communities dismissed it.
+The USB-IF HID Usage Tables define `Usage Page 0x10` (Unicode) around historical 16-bit UCS-2 code points, and **Windows and Linux (`evdev`) generally do not translate it into text input**, so most cross-platform keyboard projects (such as QMK) dismissed it.
 
-However, **Apple's `IOHIDFamily` (`kHIDPage_Unicode = 0x10`) natively implements it** — treating each 16-bit Usage ID as a UTF-16 code unit fed straight into the iOS text input pipeline, **including native UTF-16 surrogate-pair reassembly for Emoji (`> U+FFFF`) and ZWJ sequences**. For iOS-targeted hardware, it is a native, zero-dependency text channel hiding in plain sight.
+However, **Apple's `IOHIDFamily` (`kHIDPage_Unicode = 0x10`) natively accepts 16-bit Usage IDs as UTF-16LE code units** fed straight into the iOS text input pipeline — and real-device testing shows iOS also reassembles sequential **UTF-16 surrogate pairs** (supplementary-plane characters & Emoji `> U+FFFF`) and **ZWJ sequences**. While non-BMP support is an empirical behavior of Apple's current implementation rather than a universal HID-host guarantee, it provides a native, zero-dependency text channel on iOS.
 
 ---
 
@@ -137,9 +137,11 @@ arduino-cli upload  -b "$FQBN" -p <PORT> firmware/ios_ble_hid_unicode
 - **Shortcuts & editing keys**: Modifier combos (`Cmd+C/V/A`), Backspace, and arrow keys should remain on standard Keyboard (`Usage Page 0x07`).
 - **Production pacing**: While `5 ms` fast-switch passed 45/45 CJK chars with 0 drops in testing, `8–12 ms` is recommended as a conservative default for long paragraphs under congested BLE radio conditions.
 
+- **Hardware identifiers & certification**: The sketch uses the `pid.codes` test-only PnP ID (`0x1209:0x0001`) strictly for local prototyping. Commercial products must obtain their own VID/PID and complete applicable Bluetooth SIG Qualification and radio regulatory certifications.
+
 ## License & Commercial Use
 
-This project is dual-licensed:
+This project is licensed under **[GNU AGPL-3.0-or-later](LICENSE)**, with **commercial licensing available separately**:
 
-- **Open Source — [GNU AGPL-3.0](LICENSE)**: Free for personal learning, research, and AGPL-3.0-compatible open-source projects. Any derivative work, firmware distribution, or network-connected service incorporating this code must be released under AGPL-3.0 with full source code.
-- **Commercial License**: If you want to integrate this code or firmware into a closed-source product, commercial hardware device, or proprietary SDK/service without AGPL-3.0 obligations, please contact the author (`@chenshaorong0118`) for a commercial license.
+- **Open Source (`AGPL-3.0-or-later`)**: Free for personal study, local private modification, and AGPL-3.0-compatible open-source projects. Distributing modified firmware or operating a modified version over a network for users (AGPL Section 13) triggers corresponding source-code obligations under AGPL-3.0. Merely communicating with other applications over the standard HID protocol does not by itself make them AGPL derivative works.
+- **Commercial Licensing**: If you wish to incorporate this firmware/code into closed-source hardware, proprietary firmware, or commercial products without AGPL-3.0 obligations, please contact the author (`@chenshaorong0118`) for a separate commercial license.
