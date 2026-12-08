@@ -10,18 +10,6 @@
 
 ---
 
-## iHIDCore Family
-
-| Repository | Capability | HID Usage Page / Transport | Status |
-| :--- | :--- | :--- | :--- |
-| **[ios-ble-hid-unicode](https://github.com/chenshaorong0118/ios-ble-hid-unicode)** | Direct UTF-16LE Unicode & Emoji input (~184 chars/s) | `0x10` Unicode (BLE / USB-compatible) | Available |
-| **[ios-ble-hid-multitouch](https://github.com/chenshaorong0118/ios-ble-hid-multitouch)** | 5-finger absolute multi-touch & 4-orientation mapping | `0x0D` Digitizer + `0x0C` Consumer (BLE / USB-compatible) | Available |
-| **[ios-ble-hid-bci](https://github.com/chenshaorong0118/ios-ble-hid-bci)** | Bidirectional Apple BCI UI scan feedback & index selection | `0x60` BCI (BLE / USB-compatible) | Available |
-| `ios-ble-hid-braille` | VoiceOver Braille display feedback *(research)* | `0x41` Braille | Planned |
-| `ios-ble-hid-telephony` | Telephony & system control mapping *(research)* | `0x0B` Telephony / `0x0C` Consumer | Planned |
-
----
-
 ## Demo
 
 Recorded on an unjailbroken **iPhone 17 Pro (iOS 27)** in Apple Notes **while the Chinese 9-key Pinyin keyboard is active**, over BLE HID (17 s unedited trim; local file in [`assets/demo.mp4`](assets/demo.mp4)):
@@ -152,6 +140,20 @@ arduino-cli upload  -b "$FQBN" -p <PORT> firmware/ios_ble_hid_unicode
 - **Production pacing**: While `5 ms` fast-switch passed 45/45 CJK chars with 0 drops in testing, `8–12 ms` is recommended as a conservative default for long paragraphs under congested BLE radio conditions.
 
 - **Hardware identifiers & certification**: The sketch uses the `pid.codes` test-only PnP ID (`0x1209:0x0001`) strictly for local prototyping. Commercial products must obtain their own VID/PID and complete applicable Bluetooth SIG Qualification and radio regulatory certifications.
+
+---
+
+## iHIDCore Family
+
+| Repository | Capability | HID Usage Page / Transport | Status |
+| :--- | :--- | :--- | :--- |
+| **[ios-ble-hid-unicode](https://github.com/chenshaorong0118/ios-ble-hid-unicode)** | Direct UTF-16LE Unicode & Emoji input (~184 chars/s) | `0x10` Unicode (BLE / USB-compatible) | Available |
+| **[ios-ble-hid-multitouch](https://github.com/chenshaorong0118/ios-ble-hid-multitouch)** | 5-finger absolute multi-touch & 4-orientation mapping | `0x0D` Digitizer + `0x0C` Consumer (BLE / USB-compatible) | Available |
+| **[ios-ble-hid-bci](https://github.com/chenshaorong0118/ios-ble-hid-bci)** | Bidirectional Apple BCI UI scan feedback & index selection | `0x60` BCI (BLE / USB-compatible) | Available |
+| `ios-ble-hid-braille` | VoiceOver Braille display feedback *(research)* | `0x41` Braille | Planned |
+| `ios-ble-hid-telephony` | Telephony & system control mapping *(research)* | `0x0B` Telephony / `0x0C` Consumer | Planned |
+
+---
 
 ## License & Commercial Use
 

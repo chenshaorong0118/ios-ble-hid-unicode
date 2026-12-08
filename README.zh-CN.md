@@ -10,18 +10,6 @@
 
 ---
 
-## iHIDCore 技术矩阵
-
-| 仓库 | 核心能力 | HID Usage Page / 传输 | 状态 |
-| :--- | :--- | :--- | :--- |
-| **[ios-ble-hid-unicode](https://github.com/chenshaorong0118/ios-ble-hid-unicode)** | 原生 UTF-16LE Unicode & Emoji 输入（~184 字/秒） | `0x10` Unicode（BLE / 兼容 USB） | 已发布 |
-| **[ios-ble-hid-multitouch](https://github.com/chenshaorong0118/ios-ble-hid-multitouch)** | 5 指绝对多点触控 + 4 方向横竖屏映射 | `0x0D` Digitizer + `0x0C` Consumer（BLE / 兼容 USB） | 已发布 |
-| **[ios-ble-hid-bci](https://github.com/chenshaorong0118/ios-ble-hid-bci)** | 苹果脑机接口双向 UI 扫描反馈与编号选控 | `0x60` BCI（BLE / 兼容 USB） | 已发布 |
-| `ios-ble-hid-braille` | VoiceOver 盲文显示器输出解析 *(规划中)* | `0x41` Braille | 规划中 |
-| `ios-ble-hid-telephony` | 电话与系统级快捷键映射 *(规划中)* | `0x0B` Telephony / `0x0C` Consumer | 规划中 |
-
----
-
 ## 真机演示
 
 在免越狱 **iPhone 17 Pro（iOS 27）** 备忘录中、**保持中文九宫格拼音键盘激活状态**下通过 BLE HID 实录（17 秒无加速剪辑；本地备份见 [`assets/demo.mp4`](assets/demo.mp4)）：
@@ -152,6 +140,20 @@ arduino-cli upload  -b "$FQBN" -p <PORT> firmware/ios_ble_hid_unicode
 - **生产发包间隔建议**：虽然 `5 ms` Fast-Switch 实测 45/45 零丢字，但长文本在复杂无线环境下建议默认取 `8–12 ms` 留足安全余量。
 
 - **硬件标识与认证**：示例固件中使用 `pid.codes` 预留的本地测试专用 PnP ID（`0x1209:0x0001`），仅限研发测试。商业产品上市分发前须申请独立的合法 VID/PID，并按地区法规完成 Bluetooth SIG Qualification 与无线电认证。
+
+---
+
+## iHIDCore 技术矩阵
+
+| 仓库 | 核心能力 | HID Usage Page / 传输 | 状态 |
+| :--- | :--- | :--- | :--- |
+| **[ios-ble-hid-unicode](https://github.com/chenshaorong0118/ios-ble-hid-unicode)** | 原生 UTF-16LE Unicode & Emoji 输入（~184 字/秒） | `0x10` Unicode（BLE / 兼容 USB） | 已发布 |
+| **[ios-ble-hid-multitouch](https://github.com/chenshaorong0118/ios-ble-hid-multitouch)** | 5 指绝对多点触控 + 4 方向横竖屏映射 | `0x0D` Digitizer + `0x0C` Consumer（BLE / 兼容 USB） | 已发布 |
+| **[ios-ble-hid-bci](https://github.com/chenshaorong0118/ios-ble-hid-bci)** | 苹果脑机接口双向 UI 扫描反馈与编号选控 | `0x60` BCI（BLE / 兼容 USB） | 已发布 |
+| `ios-ble-hid-braille` | VoiceOver 盲文显示器输出解析 *(规划中)* | `0x41` Braille | 规划中 |
+| `ios-ble-hid-telephony` | 电话与系统级快捷键映射 *(规划中)* | `0x0B` Telephony / `0x0C` Consumer | 规划中 |
+
+---
 
 ## 开源协议与商业授权
 
