@@ -287,12 +287,12 @@ static void testMultilingualAndCtrl(bool useUsb) {
   Serial.println("Done Test 2.");
 }
 
-// Test 3: Speed / Throughput (50 CJK chars)
-static const char *SPEED_STR = "零一二三四五六七八九十百千万亿甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳午未申酉戌亥春夏秋冬东西南北中发白";  // 45 distinct CJK chars
+// Test 3: Speed / Throughput (48 CJK chars)
+static const char *SPEED_STR = "零一二三四五六七八九十百千万亿甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳午未申酉戌亥春夏秋冬东西南北中发白";  // 48 distinct CJK chars
 
 static void testSpeed(bool useUsb) {
   Transport tr{useUsb};
-  Serial.printf("[%s] Test 3: Speed benchmark (45 chars each)\n", tr.useUsb ? "USB" : "BLE");
+  Serial.printf("[%s] Test 3: Speed benchmark (48 chars each)\n", tr.useUsb ? "USB" : "BLE");
 
   tr.sendUtf8("S1(15+15ms): ", 15, 15);
   uint32_t d1 = tr.sendUtf8(SPEED_STR, 15, 15, false);
@@ -438,3 +438,4 @@ void loop() {
   lastBtn = btn;
   delay(10);
 }
+
