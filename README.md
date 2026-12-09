@@ -4,7 +4,7 @@
 
 > **Part of `iHIDCore`** — *Open-source HID capabilities for Apple devices.*
 
-**Direct Apple iOS UTF-16LE Unicode HID input (including supplementary-plane characters & Emoji) on unjailbroken iOS over standard BLE HID (`Usage Page 0x10`) using an ESP32-S3 — 25 bytes of HID descriptor, ~184 CJK chars/s, zero iOS App, zero clipboard mutation, zero Shortcuts, zero custom keyboard, and zero IME switching.**
+**Direct Apple iOS UTF-16LE Unicode HID input (including supplementary-plane characters & Emoji) on unjailbroken iOS over standard BLE HID (`Usage Page 0x10`) using an ESP32-S3 — 29 bytes of HID descriptor, 195.9 CJK chars/s sender pacing rate, zero iOS App, zero clipboard mutation, zero Shortcuts, zero custom keyboard, and zero IME switching.**
 
 > Verified on an unjailbroken **iPhone 17 Pro (iOS 27)** with **ESP32-S3-PICO-1** (`NimBLE-Arduino 2.5.1`, `esp32:esp32 3.3.12`).
 
@@ -29,7 +29,7 @@ Every conventional workaround comes with painful trade-offs:
 | **Standard HID Keyboard (`0x07`)** | Send scan codes via active host keyboard layout | Cannot type CJK / Emoji directly; active CJK IMEs intercept even ASCII/URLs into Pinyin candidates |
 | **Shortcuts + Clipboard Paste** | Copy via Shortcut/AssistiveTouch, then `Cmd+V` | Mutates user clipboard, needs accessibility triggers, suffers focus/banner/latency issues |
 | **Custom iOS Keyboard Extension** | Companion App + App Group + `insertText()` | Requires installing/signing an iOS app, switching keyboards, Full Access, and gets hidden when a hardware HID keyboard is attached |
-| **This PoC: HID Unicode (`0x10`)** | **25-byte HID descriptor sending UTF-16 code units** | **Zero app, zero clipboard, zero IME switching, bypasses CJK composition, up to ~184 CJK chars/s** |
+| **This PoC: HID Unicode (`0x10`)** | **29-byte HID descriptor sending UTF-16 code units** | **Zero app, zero clipboard, zero IME switching, bypasses CJK composition, up to 195.9 CJK chars/s sender pacing rate** |
 
 ### Why Has This Been Overlooked?
 The USB-IF HID Usage Tables define `Usage Page 0x10` (Unicode) around historical 16-bit UCS-2 code points, and **Windows and Linux (`evdev`) generally do not translate it into text input**, so most cross-platform keyboard projects (such as QMK) dismissed it.
@@ -43,18 +43,18 @@ However, **Apple's `IOHIDFamily` (`kHIDPage_Unicode = 0x10`) natively accepts 16
 ```mermaid
 flowchart LR
     A["UTF-8 Text<br/>(CJK / Emoji / URL / Multiline)"] --> B["ESP32-S3<br/>UTF-8 → UTF-16 Code Units"]
-    B -->|"BLE HID Report (Usage Page 0x10)<br/>25-byte 1-slot 16-bit Array"| C["iOS IOHIDFamily<br/>(Native UTF-16 Pipeline)"]
+    B -->|"BLE HID Report (Usage Page 0x10)<br/>29-byte 1-slot 16-bit Array"| C["iOS IOHIDFamily<br/>(Native UTF-16 Pipeline)"]
     C --> D["Any Focused iOS Text Input<br/>(Bypasses Active CJK IME)"]
 ```
 
 ### Practical Applications
-- **Unjailbroken iOS AI Agents (Computer Use)**: Pair a 25-byte Unicode report with BLE HID Touch Digitizer / Mouse / Keyboard to give an AI agent native, layout-independent typing in any language without companion-app hacks or clipboard pollution.
+- **Unjailbroken iOS AI Agents (Computer Use)**: Pair a 29-byte Unicode report descriptor with BLE HID Touch Digitizer / Mouse / Keyboard to give an AI agent native, layout-independent typing in any language without companion-app hacks or clipboard pollution.
 - **Standalone AI Voice-to-Text Hardware**: Transcribe speech on an edge device or cloud backend and stream multilingual text directly into WeChat, Notes, Safari, or Mail on any paired iPhone — no companion app required.
 - **Layout-Independent Macro / Snippet / Password Hardware**: Inject exact URLs, code snippets, symbols (`€ ∑ ≠ →`), or multilingual phrases regardless of whether the phone is currently on an English, Chinese Pinyin, or Japanese keyboard.
 
 ---
 
-## Minimal 25-Byte HID Report Descriptor
+## Minimal 29-Byte HID Report Descriptor
 
 ```c
 #define HID_UNICODE_1SLOT_DESC(rid) \
@@ -79,14 +79,16 @@ flowchart LR
 
 1. **Signed-safe `Logical Maximum` is mandatory**: Use 4-byte `0x27, 0xFF, 0xFF, 0x00, 0x00` (`65535`). Writing 2-byte `0x26, 0xFF, 0xFF` is interpreted as signed `-1` by strict HID parsers and breaks the report.
 2. **Use 1-slot sequential UTF-16 for Emoji — NOT 2-slot simultaneous**: Sending a non-BMP surrogate pair sequentially on a single 16-bit slot (`0xD83E` → `0xDD79`) cleanly commits `🥹` (`U+1F979`), and full ZWJ sequences (`👩🏻‍💻`, `🏳️‍🌈`, `🇨🇳`) work out of the box. Sending both halves in a 2-slot array (`E3`) emits stray replacement glyphs (`􏿽􏿽🥹`).
-3. **Fast-switch doubles throughput without dropping characters**: iOS commits each new code unit when the 16-bit value changes. You only need to send a `0x0000` release report **between identical consecutive code units** (e.g. `好好`) and at the end of a string — reaching **45/45 CJK chars in 245 ms (~184 chars/s)** over BLE.
+3. **Fast-switch reduces report count for distinct code units**: iOS commits each new code unit when the 16-bit value changes. You only need to send a `0x0000` release report **between identical consecutive code units** (e.g. `好好`) and at the end of a string — reaching **48/48 CJK chars visually intact after a 245 ms sender call (195.9 chars/s sender pacing rate)** over BLE.
 4. **Bypasses active CJK IME composition**: Even while iOS is on a Chinese Pinyin keyboard, Latin letters and punctuation sent via `0x10` commit verbatim without opening the Pinyin candidate bar.
-5. **Tiny GATT footprint (25 bytes)**: Easily fits inside the 512-byte BLE GATT Report Map limit alongside standard Mouse, Keyboard, Consumer Control, and Multi-Touch Digitizer collections.
+5. **Tiny GATT footprint (29 bytes)**: Easily fits inside the 512-byte BLE GATT Report Map limit alongside standard Mouse, Keyboard, Consumer Control, and Multi-Touch Digitizer collections.
 6. **Clean split with standard Keyboard (`0x07`)**: Keep `Usage Page 0x07` for shortcuts and navigation (`Cmd+C/V/A`, Backspace, arrow keys, Escape) and route all printable/multiline UTF-8 text through `Usage Page 0x10`.
 
 ---
 
 ## Real-Device Benchmark Results
+
+The benchmark payload contains 48 distinct Hanzi. Rates below are sender-side pacing rates, calculated as `48,000 / sender_call_ms`; they are not independently measured receiver commit rates. Each pacing regime was run once per device in the paper, with output verified visually. At equal per-report delays, Fast-Switch reduces this payload from 96 to 49 reports; the S1-to-S4 timing difference also includes shorter delays.
 
 Verified on an unjailbroken **iPhone 17 Pro (iOS 27)** in Apple Notes over BLE HID (Chinese 9-key Pinyin IME active; final screen capture in [`assets/demo-result.png`](assets/demo-result.png)):
 
@@ -100,10 +102,10 @@ Verified on an unjailbroken **iPhone 17 Pro (iOS 27)** in Apple Notes over BLE H
 | **M2 · Symbols** | `éüñ ① € ∑ ∫ ≠ → ©` | Exact match | 100% intact |
 | **M3 · Repeated chars** | `好好好好好 AAAAA 11111` | Exact match | 0 dropped |
 | **C1–C3 · Control chars** | `U+000A (LF)`, `U+000D (CR)`, `U+0009 (TAB)` | Newline / Newline / Tab | Native behavior |
-| **S1 · 45 CJK (`15+15 ms`)** | 45 distinct Hanzi | 45/45 intact | **1440 ms** (~31 chars/s) |
-| **S2 · 45 CJK (`8+8 ms`)** | 45 distinct Hanzi | 45/45 intact | **768 ms** (~59 chars/s) |
-| **S3 · 45 CJK (fast-switch `12 ms`)** | 45 distinct Hanzi | 45/45 intact | **588 ms** (~77 chars/s) |
-| **S4 · 45 CJK (fast-switch `5 ms`)** | 45 distinct Hanzi | **45/45 intact** | **245 ms (~184 chars/s)** |
+| **S1 · 48 CJK (`15+15 ms`)** | 48 distinct Hanzi | 48/48 intact | **1440 ms** (33.3 chars/s) |
+| **S2 · 48 CJK (`8+8 ms`)** | 48 distinct Hanzi | 48/48 intact | **768 ms** (62.5 chars/s) |
+| **S3 · 48 CJK (fast-switch `12 ms`)** | 48 distinct Hanzi | 48/48 intact | **588 ms** (81.6 chars/s) |
+| **S4 · 48 CJK (fast-switch `5 ms`)** | 48 distinct Hanzi | **48/48 intact** | **245 ms (195.9 chars/s)** |
 
 ---
 
@@ -137,7 +139,7 @@ arduino-cli upload  -b "$FQBN" -p <PORT> firmware/ios_ble_hid_unicode
 ## Known Limitations
 - **Apple-platform behavior**: Relies on Apple's `IOHIDFamily` support for `kHIDPage_Unicode (0x10)`. Windows and Linux (`evdev`) generally ignore HID Page `0x10`.
 - **Shortcuts & editing keys**: Modifier combos (`Cmd+C/V/A`), Backspace, and arrow keys should remain on standard Keyboard (`Usage Page 0x07`).
-- **Production pacing**: While `5 ms` fast-switch passed 45/45 CJK chars with 0 drops in testing, `8–12 ms` is recommended as a conservative default for long paragraphs under congested BLE radio conditions.
+- **Production pacing**: While `5 ms` fast-switch passed 48/48 CJK chars with 0 drops in testing, `8–12 ms` is recommended as a conservative default for long paragraphs under congested BLE radio conditions.
 
 - **Hardware identifiers & certification**: The sketch uses the `pid.codes` test-only PnP ID (`0x1209:0x0001`) strictly for local prototyping. Commercial products must obtain their own VID/PID and complete applicable Bluetooth SIG Qualification and radio regulatory certifications.
 
@@ -147,7 +149,7 @@ arduino-cli upload  -b "$FQBN" -p <PORT> firmware/ios_ble_hid_unicode
 
 | Repository | Capability | HID Usage Page / Transport | Status |
 | :--- | :--- | :--- | :--- |
-| **[ios-ble-hid-unicode](https://github.com/chenshaorong0118/ios-ble-hid-unicode)** | Direct UTF-16LE Unicode & Emoji input (~184 chars/s) | `0x10` Unicode (BLE / USB-compatible) | Available |
+| **[ios-ble-hid-unicode](https://github.com/chenshaorong0118/ios-ble-hid-unicode)** | Direct UTF-16LE Unicode & Emoji input (195.9 chars/s sender pacing) | `0x10` Unicode (BLE / USB-compatible) | Available |
 | **[ios-ble-hid-multitouch](https://github.com/chenshaorong0118/ios-ble-hid-multitouch)** | 5-finger absolute multi-touch & 4-orientation mapping | `0x0D` Digitizer + `0x0C` Consumer (BLE / USB-compatible) | Available |
 | **[ios-ble-hid-bci](https://github.com/chenshaorong0118/ios-ble-hid-bci)** | Bidirectional Apple BCI UI scan feedback & index selection | `0x60` BCI (BLE / USB-compatible) | Available |
 | **[ios-ble-ancs](https://github.com/chenshaorong0118/ios-ble-ancs)** | ANCS notification/OTP/call client + HID `0x10` coexistence | BLE ANCS + `0x10` Unicode | Available |
@@ -162,3 +164,4 @@ This project is licensed under **[GNU AGPL-3.0-or-later](LICENSE)**, with **comm
 
 - **Open Source (`AGPL-3.0-or-later`)**: Free for personal study, local private modification, and AGPL-3.0-compatible open-source projects. Distributing modified firmware or operating a modified version over a network for users (AGPL Section 13) triggers corresponding source-code obligations under AGPL-3.0. Merely communicating with other applications over the standard HID protocol does not by itself make them AGPL derivative works.
 - **Commercial Licensing**: If you wish to incorporate this firmware/code into closed-source hardware, proprietary firmware, or commercial products without AGPL-3.0 obligations, please contact the author (`@chenshaorong0118`) for a separate commercial license.
+
