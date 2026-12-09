@@ -2,6 +2,8 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25009719.svg)](https://doi.org/10.5281/zenodo.25009719)
+
 > **隶属于 `iHIDCore` 技术体系** — *Open-source HID capabilities for Apple devices.*
 
 **基于 ESP32-S3 与标准 BLE HID（`Usage Page 0x10`）实现免越狱 Apple iOS 原生 UTF-16LE Unicode 硬件输入（实测支持含辅助平面与 Emoji 序列）—— 仅需 29 字节 HID 描述符、发送端速率最高 195.9 汉字/秒，零 App、零剪贴板污染、零快捷指令、零自定义输入法、无需切换键盘。**
@@ -155,6 +157,28 @@ arduino-cli upload  -b "$FQBN" -p <PORT> firmware/ios_ble_hid_unicode
 | **[ios-ble-ancs](https://github.com/chenshaorong0118/ios-ble-ancs)** | ANCS 通知/验证码/来电客户端 + HID `0x10` 共存 | BLE ANCS + `0x10` Unicode | 已发布 |
 | `ios-ble-hid-braille` | VoiceOver 盲文显示器输出解析 *(规划中)* | `0x41` Braille | 规划中 |
 | **[ios-ble-hid-telephony](https://github.com/chenshaorong0118/ios-ble-hid-telephony)** | 电话与 Consumer 系统快捷键实测矩阵 | `0x0B` Telephony + `0x0C` Consumer（BLE / 兼容 USB） | 已发布 |
+
+---
+
+## 引用（Citation）
+
+如果你在研究或工程中使用了本仓库、其 HID 描述符或实证结论，请引用配套技术报告：
+
+- **预印本（v1）：** Wang, S. (2026). *From Keystrokes to Characters: Empirical Characterization of BLE HID Unicode Input (0x10) on Unjailbroken iOS* (Version v1). Zenodo. https://doi.org/10.5281/zenodo.25009719
+- **全版本 DOI（始终指向最新版）：** https://doi.org/10.5281/zenodo.25009718
+
+```bibtex
+@misc{wang2026keystrokes,
+  author       = {Wang, Shaw},
+  title        = {From Keystrokes to Characters: Empirical Characterization of BLE HID Unicode Input (0x10) on Unjailbroken iOS},
+  month        = dec,
+  year         = 2026,
+  publisher    = {Zenodo},
+  version      = {v1},
+  doi          = {10.5281/zenodo.25009719},
+  url          = {https://doi.org/10.5281/zenodo.25009719}
+}
+```
 
 ---
 

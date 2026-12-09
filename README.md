@@ -2,6 +2,8 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25009719.svg)](https://doi.org/10.5281/zenodo.25009719)
+
 > **Part of `iHIDCore`** — *Open-source HID capabilities for Apple devices.*
 
 **Direct Apple iOS UTF-16LE Unicode HID input (including supplementary-plane characters & Emoji) on unjailbroken iOS over standard BLE HID (`Usage Page 0x10`) using an ESP32-S3 — 29 bytes of HID descriptor, 195.9 CJK chars/s sender pacing rate, zero iOS App, zero clipboard mutation, zero Shortcuts, zero custom keyboard, and zero IME switching.**
@@ -155,6 +157,28 @@ arduino-cli upload  -b "$FQBN" -p <PORT> firmware/ios_ble_hid_unicode
 | **[ios-ble-ancs](https://github.com/chenshaorong0118/ios-ble-ancs)** | ANCS notification/OTP/call client + HID `0x10` coexistence | BLE ANCS + `0x10` Unicode | Available |
 | `ios-ble-hid-braille` | VoiceOver Braille display feedback *(research)* | `0x41` Braille | Planned |
 | **[ios-ble-hid-telephony](https://github.com/chenshaorong0118/ios-ble-hid-telephony)** | Telephony & Consumer system control matrix | `0x0B` Telephony + `0x0C` Consumer (BLE / USB-compatible) | Available |
+
+---
+
+## Citation
+
+If you use this repository, its HID descriptor, or the empirical findings in your research or engineering work, please cite the accompanying technical report:
+
+- **Preprint (v1):** Wang, S. (2026). *From Keystrokes to Characters: Empirical Characterization of BLE HID Unicode Input (0x10) on Unjailbroken iOS* (Version v1). Zenodo. https://doi.org/10.5281/zenodo.25009719
+- **All-versions DOI:** https://doi.org/10.5281/zenodo.25009718
+
+```bibtex
+@misc{wang2026keystrokes,
+  author       = {Wang, Shaw},
+  title        = {From Keystrokes to Characters: Empirical Characterization of BLE HID Unicode Input (0x10) on Unjailbroken iOS},
+  month        = dec,
+  year         = 2026,
+  publisher    = {Zenodo},
+  version      = {v1},
+  doi          = {10.5281/zenodo.25009719},
+  url          = {https://doi.org/10.5281/zenodo.25009719}
+}
+```
 
 ---
 
