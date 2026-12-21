@@ -1,6 +1,5 @@
 // Copyright (C) 2026 chenshaorong0118
-// SPDX-License-Identifier: AGPL-3.0-or-later
-// Commercial licensing available — see README.md and LICENSE.
+// SPDX-License-Identifier: GPL-3.0-or-later
 //
 // ESP32 HID Unicode (0x10) v2 — Edge-case & throughput probe for iOS (BLE + USB)
 //
