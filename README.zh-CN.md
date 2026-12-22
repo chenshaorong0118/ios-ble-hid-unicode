@@ -1,4 +1,4 @@
-# ios-ble-hid-unicode
+# ios-ble-hid-unicode — 面向 iOS、iPadOS 和 macOS 的蓝牙 HID Unicode 输入方案
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
@@ -6,7 +6,19 @@
 
 > **隶属于 `iHIDCore` 技术体系** — *Open-source HID capabilities for Apple devices.*
 
-**基于 ESP32-S3 与标准 BLE HID（`Usage Page 0x10`）实现免越狱 Apple iOS 原生 UTF-16LE Unicode 硬件输入（实测支持含辅助平面与 Emoji 序列）—— 仅需 29 字节 HID 描述符、发送端速率最高 195.9 汉字/秒，零 App、零剪贴板污染、零快捷指令、零自定义输入法、无需切换键盘。**
+ESP32-S3 通过低功耗蓝牙（BLE HID）向当前聚焦的文本框发送中文、日文、韩文（CJK）、Emoji 表情等 Unicode 文本。固件将 UTF-8 文本转换为 UTF-16LE 码元，通过 HID Unicode Usage Page（`0x10`）发送。iPhone 演示无需配套 App、剪贴板或快捷指令，也无需切换输入法。
+
+## 苹果平台兼容性
+
+据维护者说明，iPhone、iPad 和 Mac 可使用同一份固件。
+
+| 平台 | 仓库中的验证记录 |
+| --- | --- |
+| iPhone（iOS） | 已在备忘录中启用中文九宫格拼音进行测试，见[演示视频](assets/demo.mp4)和[结果截图](assets/demo-result.png)。 |
+| iPad（iPadOS） | 维护者说明兼容，仓库暂无 iPad 真机测试记录。 |
+| Mac（macOS） | 维护者说明兼容，仓库暂无 Mac 真机测试记录。 |
+
+下文的 Emoji、输入法表现和基准数据对应以下 iPhone 测试环境。其他系统版本及应用的表现需分别核对。
 
 > 已在免越狱 **iPhone 17 Pro（iOS 27）** + **ESP32-S3-PICO-1**（`NimBLE-Arduino 2.5.1`，`esp32:esp32 3.3.12`）真机实测验证。
 
@@ -22,21 +34,21 @@ https://github.com/user-attachments/assets/39b6d37b-4997-4a29-aac7-135f25214bfb
 
 ## 为什么这件事很重要？
 
-在做**免越狱 iOS 硬件自动化、手机 AI Agent（Computer Use）、BLE 语音听写外设、跨语言硬件宏键盘**时，所有人都会卡在同一个痛点：**怎么从外部硬件稳定、原生地向 iOS 任意输入框打中文、日文、韩文、符号、网址和 Emoji？**
+AI Agent、语音听写外设或宏键盘如何向 iPhone、iPad 或 Mac 输入多语言文本？下面以 iOS 为例。
 
-对比此前社区常见的 3 种绕路方案：
+### iOS 文本输入方式对比
 
 | 方案 | 原理 | 核心痛点 |
 | :--- | :--- | :--- |
-| **标准 HID 键盘（`0x07`）** | 发送扫描码，依赖手机当前键盘布局/输入法 | 无法直接输入中日韩与 Emoji；开启中文输入法时连英文/URL 都会被拼音候选栏拦截 |
+| **标准 HID 键盘（`0x07`）** | 由主机键盘布局解释按键码 | 输入中日韩文字和 Emoji 可能需要输入法。拼音输入法可能把网址中的字母当作拼音。 |
 | **快捷指令 + 剪贴板粘贴** | 借辅助触控/触发器写剪贴板再发 `Cmd+V` | 污染用户剪贴板、依赖辅助功能触发、存在延迟与焦点/弹窗风险 |
-| **自定义第三方输入法扩展** | 主 App + App Group + `insertText()` | 必须安装签名 iOS App、切输入法、开完全访问，且连着外接键盘时软键盘会被系统隐藏 |
-| **本方案：HID Unicode（`0x10`）** | **29 字节描述符直发 UTF-16 码元** | **零 App、零剪贴板、零输入法切换、无视中文拼音拦截、发送端速率高达 195.9 汉字/秒** |
+| **自定义第三方输入法扩展** | 主 App + App Group + `insertText()` | 需要安装 App 并选择键盘。连接硬件键盘后，屏幕键盘可能隐藏。 |
+| **本方案：HID Unicode（`0x10`）** | **29 字节描述符直发 UTF-16 码元** | **iPhone 演示中未触发拼音组词，发送端速率最高为 195.9 汉字/秒** |
 
 ### 为什么此前几乎没人用？
 USB-IF HID Usage Tables 对 `Usage Page 0x10 (Unicode)` 的原始定义停留在历史上的 16-bit UCS-2（BMP 平面），且 **Windows 与 Linux（`evdev`）普遍不将其翻译为文本输入**，因此 QMK 等跨平台固件社区长期未采用它。
 
-但 **Apple 的 `IOHIDFamily`（`kHIDPage_Unicode = 0x10`）原生将 16-bit Usage ID 作为 UTF-16LE 码元送入系统文本输入管线**，并且真机实测表明 iOS 当前实现能够正确拼合顺序发送的 **UTF-16 代理对（Emoji 等辅助平面字符）** 与 **ZWJ 复合序列**。需要注意的是，BMP 字符有明确 HID 标准依据，而辅助平面 Emoji 依赖苹果当前实现对 UTF-16 序列的处理，并非所有 HID 主机通用保证。
+在 iPhone 测试中，备忘录正确显示了按顺序发送的 **UTF-16 代理对**所表示的辅助平面字符，以及由零宽连接符（**ZWJ**）组合的 Emoji。显示效果取决于主机对码元序列的处理。
 
 ---
 
@@ -45,14 +57,14 @@ USB-IF HID Usage Tables 对 `Usage Page 0x10 (Unicode)` 的原始定义停留在
 ```mermaid
 flowchart LR
     A["任意 UTF-8 文本<br/>(多语言 / Emoji / URL / 多行)"] --> B["ESP32-S3<br/>UTF-8 → UTF-16 码元"]
-    B -->|"BLE HID 报告 (Usage Page 0x10)<br/>29 字节单槽 16-bit Array"| C["iOS IOHIDFamily<br/>(原生 UTF-16 文本管线)"]
-    C --> D["任意聚焦的 iOS 输入框<br/>(直接绕过当前中文拼音拦截)"]
+    B -->|"BLE HID 报告 (Usage Page 0x10)<br/>29 字节单槽 16-bit Array"| C["苹果设备<br/>iPhone / iPad / Mac"]
+    C --> D["当前聚焦的文本框"]
 ```
 
 ### 典型应用方向
-- **免越狱 iOS AI Agent（Computer Use）**：在现有 BLE HID（多指触控 Digitizer / 鼠标 / 键盘）中仅追加 29 字节描述符，即可让 AI 无感输入全球任意语言与 Emoji，彻底告别剪贴板与快捷指令。
-- **独立硬件语音转文字外设**：外设端完成 ASR 转录后，直接把多语言文字实时“吐”进微信、备忘录、Safari 或邮件，手机端无需安装任何配套 App。
-- **无视输入法状态的硬件宏键盘 / 密码钥匙**：不管手机当前停留在中文九宫格、日文假名还是英文键盘，都能 100% 准确输入密码、URL、代码片段与数学符号（`€ ∑ ≠ →`）。
+- **AI Agent（Computer Use）** 可将 29 字节 Unicode 报告描述符与 BLE HID 触控、鼠标或键盘功能组合，用于输入多语言文本。
+- **语音听写外设**可将转写文本发到已聚焦的编辑器，例如苹果备忘录。
+- **宏键盘**可发送网址、代码片段和符号（`€ ∑ ≠ →`）。请在目标输入法和应用中核对输出。
 
 ---
 
@@ -77,12 +89,12 @@ flowchart LR
 
 ---
 
-## 真机实测总结的 6 条关键工程避坑
+## iPhone 真机测试中的六条工程经验
 
 1. **必须用 4 字节无符号安全的 `Logical Maximum`**：写成 `0x27, 0xFF, 0xFF, 0x00, 0x00`（`65535`）；若写成 2 字节 `0x26, 0xFF, 0xFF`，严格 HID 解析器会按有符号补码当成 `-1` 导致整段失效。
-2. **非 BMP Emoji 必须用「单槽顺序发代理对」，千万别用「双槽同帧发」**：单槽顺序发 `0xD83E` → `0xDD79` 可 100% 干净拼出 `🥹`（`U+1F979`），连复杂 ZWJ/肤色/国旗（`👩🏻‍💻 🏳️‍🌈 🇨🇳`）都完全正常；而双槽同帧发（`E3`）会额外产生两个乱码框 `􏿽􏿽🥹`。
+2. **单槽与双槽 Emoji 测试**。在单个 16 位槽中顺序发送 `0xD83E` → `0xDD79` 后，备忘录正确显示了 `🥹`（`U+1F979`）。测试中的组合序列（`👩🏻‍💻`、`🏳️‍🌈`、`🇨🇳`）也显示正常。双槽同帧发送代理对（`E3`）时，画面多出两个替换符（`􏿽􏿽🥹`）。
 3. **Fast-Switch 减少不同码元之间的报告数**：相邻**不同**的 UTF-16 码元之间无需发 `0x0000` 抬起报告，仅在**相邻相同码元**（如 `好好`）和字符串末尾发一次 `0x0000` 即可，BLE 发送 48 个不同汉字的发送端调用耗时为 **245 ms（发送端速率 195.9 汉字/秒，发送后目视确认 48/48 完整）**。
-4. **彻底根治中文输入法拦截英文**：即使手机处于中文九宫格/全键盘拼音状态，`0x10` 发出的英文字母与符号也会绕过拼音组词直接上屏。
+4. **中文九宫格拼音**：在 iPhone 测试中，备忘录直接插入了通过 `0x10` 发送的英文字母与标点，未弹出拼音候选栏。
 5. **极低 GATT 体积占用（29 字节）**：可轻松与标准鼠标、键盘、媒体键（Consumer）及 5 指触控 Digitizer 塞进同一个 ≤ 512 字节的 BLE GATT Report Map 中。
 6. **与标准键盘（`0x07`）清晰分工**：`Cmd+C/V/A`、Backspace、方向键、Esc 等快捷键继续走标准 `0x07`；所有可打印文本、URL、多行和多语言内容全部走 `0x10`。
 
@@ -125,9 +137,9 @@ arduino-cli compile -b "$FQBN" firmware/ios_ble_hid_unicode
 arduino-cli upload  -b "$FQBN" -p <PORT> firmware/ios_ble_hid_unicode
 ```
 
-### 使用方法
+### 复现 iPhone 演示
 1. 在 iPhone **设置 › 蓝牙** 中配对连接 **`ESP32-Unicode-v2`**。
-2. 打开任意 App 输入框（备忘录、Safari、微信等）并聚焦。
+2. 在苹果备忘录中新建空白笔记，点按正文输入区。
 3. 打开 USB CDC 串口（`115200` 波特率），按行发送指令：
    - `1` — Emoji 与 UTF-16 代理对测试（`E1`–`E4`）
    - `2` — 七国语言、符号、连续重字与 `LF/CR/TAB` 测试（`M1`–`M3`, `C1`–`C3`）
@@ -139,7 +151,7 @@ arduino-cli upload  -b "$FQBN" -p <PORT> firmware/ios_ble_hid_unicode
 ---
 
 ## 已知边界
-- **仅限 Apple 平台特性**：依赖 Apple `IOHIDFamily` 对 `kHIDPage_Unicode (0x10)` 的原生实现；Windows 与 Linux（`evdev`）一般不会将 `0x10` 翻译为文本输入。
+- **主机支持**取决于系统和应用如何处理 HID Unicode 报告（`kHIDPage_Unicode = 0x10`）。在新环境中，可聚焦空白笔记并通过串口发送 `w:Hello 好好 🥹`，检查两个「好」和表情是否完整显示。
 - **快捷键分工**：组合快捷键（`Cmd+C/V/A`）、退格键、方向键仍需保留在标准键盘（`Usage Page 0x07`）中。
 - **生产发包间隔建议**：虽然 `5 ms` Fast-Switch 实测 48/48 零丢字，但长文本在复杂无线环境下建议默认取 `8–12 ms` 留足安全余量。
 
@@ -151,7 +163,7 @@ arduino-cli upload  -b "$FQBN" -p <PORT> firmware/ios_ble_hid_unicode
 
 | 仓库 | 核心能力 | HID Usage Page / 传输 | 状态 |
 | :--- | :--- | :--- | :--- |
-| **[ios-ble-hid-unicode](https://github.com/chenshaorong0118/ios-ble-hid-unicode)** | 原生 UTF-16LE Unicode & Emoji 输入（发送端速率 195.9 字/秒） | `0x10` Unicode（BLE / 兼容 USB） | 已发布 |
+| **[ios-ble-hid-unicode](https://github.com/chenshaorong0118/ios-ble-hid-unicode)** | iOS、iPadOS 和 macOS 的 UTF-16LE Unicode 与 Emoji 输入（iPhone 测试发送端速率 195.9 字/秒） | `0x10` Unicode（BLE / 兼容 USB） | 已发布 |
 | **[ios-ble-hid-multitouch](https://github.com/chenshaorong0118/ios-ble-hid-multitouch)** | 5 指绝对多点触控 + 4 方向横竖屏映射 | `0x0D` Digitizer + `0x0C` Consumer（BLE / 兼容 USB） | 已发布 |
 | **[ios-ble-hid-bci](https://github.com/chenshaorong0118/ios-ble-hid-bci)** | 苹果脑机接口双向 UI 扫描反馈与编号选控 | `0x60` BCI（BLE / 兼容 USB） | 已发布 |
 | **[ios-ble-ancs](https://github.com/chenshaorong0118/ios-ble-ancs)** | ANCS 通知/验证码/来电客户端 + HID `0x10` 共存 | BLE ANCS + `0x10` Unicode | 已发布 |

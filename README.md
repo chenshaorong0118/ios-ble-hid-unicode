@@ -1,4 +1,4 @@
-# ios-ble-hid-unicode
+# ios-ble-hid-unicode — BLE HID Unicode input for iOS, iPadOS and macOS
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
@@ -6,7 +6,19 @@
 
 > **Part of `iHIDCore`** — *Open-source HID capabilities for Apple devices.*
 
-**Direct Apple iOS UTF-16LE Unicode HID input (including supplementary-plane characters & Emoji) on unjailbroken iOS over standard BLE HID (`Usage Page 0x10`) using an ESP32-S3 — 29 bytes of HID descriptor, 195.9 CJK chars/s sender pacing rate, zero iOS App, zero clipboard mutation, zero Shortcuts, zero custom keyboard, and zero IME switching.**
+An ESP32-S3 can send Chinese, Japanese, Korean (CJK), emoji and other Unicode text to a focused text field over Bluetooth Low Energy (BLE HID). The firmware converts UTF-8 text to UTF-16LE code units and sends them using the HID Unicode Usage Page (`0x10`). The iPhone demo requires no companion app, clipboard access, Shortcuts or input method switching.
+
+## Apple platform compatibility
+
+The maintainer reports that the same firmware works on iPhone, iPad and Mac.
+
+| Platform | Evidence in this repository |
+| --- | --- |
+| iPhone (iOS) | Tested in Apple Notes with Chinese 9-key Pinyin active. See the [demo](assets/demo.mp4) and [screenshot](assets/demo-result.png). |
+| iPad (iPadOS) | Maintainer-reported compatibility. No iPad test results documented here. |
+| Mac (macOS) | Maintainer-reported compatibility. No Mac test results documented here. |
+
+The emoji, input method and benchmark results below describe the following iPhone setup. Check behavior on your target OS version and app.
 
 > Verified on an unjailbroken **iPhone 17 Pro (iOS 27)** with **ESP32-S3-PICO-1** (`NimBLE-Arduino 2.5.1`, `esp32:esp32 3.3.12`).
 
@@ -22,21 +34,21 @@ https://github.com/user-attachments/assets/39b6d37b-4997-4a29-aac7-135f25214bfb
 
 ## Why This Matters
 
-Anyone building **unjailbroken iOS hardware automation, AI phone agents, BLE voice-dictation gadgets, or cross-language macro keyboards** hits the same wall: *how do you reliably type Chinese, Japanese, Korean, Arabic, symbols, URLs, or Emoji into any iOS app from external hardware?*
+How can an AI agent, voice dictation device or macro keyboard enter multilingual text on an iPhone, iPad or Mac? The comparison below uses iOS as an example.
 
-Every conventional workaround comes with painful trade-offs:
+### Text input methods on iOS
 
 | Approach | Mechanism | Key Limitations |
 | :--- | :--- | :--- |
-| **Standard HID Keyboard (`0x07`)** | Send scan codes via active host keyboard layout | Cannot type CJK / Emoji directly; active CJK IMEs intercept even ASCII/URLs into Pinyin candidates |
+| **Standard HID Keyboard (`0x07`)** | Send key codes interpreted by the host keyboard layout | CJK and emoji may require an input method. A Pinyin IME can treat letters in URLs as composition input. |
 | **Shortcuts + Clipboard Paste** | Copy via Shortcut/AssistiveTouch, then `Cmd+V` | Mutates user clipboard, needs accessibility triggers, suffers focus/banner/latency issues |
-| **Custom iOS Keyboard Extension** | Companion App + App Group + `insertText()` | Requires installing/signing an iOS app, switching keyboards, Full Access, and gets hidden when a hardware HID keyboard is attached |
-| **This PoC: HID Unicode (`0x10`)** | **29-byte HID descriptor sending UTF-16 code units** | **Zero app, zero clipboard, zero IME switching, bypasses CJK composition, up to 195.9 CJK chars/s sender pacing rate** |
+| **Custom iOS Keyboard Extension** | Companion app + App Group + `insertText()` | Requires installation and keyboard selection. A hardware keyboard can hide the onscreen keyboard. |
+| **This PoC: HID Unicode (`0x10`)** | **29-byte HID descriptor sending UTF-16 code units** | **In the iPhone demo, text bypassed Pinyin composition. Peak sender pacing was 195.9 CJK chars/s** |
 
 ### Why Has This Been Overlooked?
 The USB-IF HID Usage Tables define `Usage Page 0x10` (Unicode) around historical 16-bit UCS-2 code points, and **Windows and Linux (`evdev`) generally do not translate it into text input**, so most cross-platform keyboard projects (such as QMK) dismissed it.
 
-However, **Apple's `IOHIDFamily` (`kHIDPage_Unicode = 0x10`) natively accepts 16-bit Usage IDs as UTF-16LE code units** fed straight into the iOS text input pipeline — and real-device testing shows iOS also reassembles sequential **UTF-16 surrogate pairs** (supplementary-plane characters & Emoji `> U+FFFF`) and **ZWJ sequences**. While non-BMP support is an empirical behavior of Apple's current implementation rather than a universal HID-host guarantee, it provides a native, zero-dependency text channel on iOS.
+In the iPhone test, Apple Notes displayed supplementary characters sent as sequential **UTF-16 surrogate pairs** and emoji joined with zero-width joiners (**ZWJ**). These results depend on how the host processes the sequence.
 
 ---
 
@@ -45,14 +57,14 @@ However, **Apple's `IOHIDFamily` (`kHIDPage_Unicode = 0x10`) natively accepts 16
 ```mermaid
 flowchart LR
     A["UTF-8 Text<br/>(CJK / Emoji / URL / Multiline)"] --> B["ESP32-S3<br/>UTF-8 → UTF-16 Code Units"]
-    B -->|"BLE HID Report (Usage Page 0x10)<br/>29-byte 1-slot 16-bit Array"| C["iOS IOHIDFamily<br/>(Native UTF-16 Pipeline)"]
-    C --> D["Any Focused iOS Text Input<br/>(Bypasses Active CJK IME)"]
+    B -->|"BLE HID Report (Usage Page 0x10)<br/>29-byte 1-slot 16-bit Array"| C["Apple device<br/>iPhone / iPad / Mac"]
+    C --> D["Focused text field"]
 ```
 
 ### Practical Applications
-- **Unjailbroken iOS AI Agents (Computer Use)**: Pair a 29-byte Unicode report descriptor with BLE HID Touch Digitizer / Mouse / Keyboard to give an AI agent native, layout-independent typing in any language without companion-app hacks or clipboard pollution.
-- **Standalone AI Voice-to-Text Hardware**: Transcribe speech on an edge device or cloud backend and stream multilingual text directly into WeChat, Notes, Safari, or Mail on any paired iPhone — no companion app required.
-- **Layout-Independent Macro / Snippet / Password Hardware**: Inject exact URLs, code snippets, symbols (`€ ∑ ≠ →`), or multilingual phrases regardless of whether the phone is currently on an English, Chinese Pinyin, or Japanese keyboard.
+- **AI agents (Computer Use)** can pair the 29-byte Unicode report descriptor with BLE HID touch, mouse or keyboard controls to enter multilingual text.
+- **Voice dictation devices** can send transcribed text to a focused editor such as Apple Notes.
+- **Macro keyboards** can send URLs, code snippets and symbols (`€ ∑ ≠ →`). Check the resulting text with the intended input method and app.
 
 ---
 
@@ -77,12 +89,12 @@ flowchart LR
 
 ---
 
-## 6 Hardware Engineering Takeaways (Verified on Real Device)
+## Six engineering notes from the iPhone test
 
 1. **Signed-safe `Logical Maximum` is mandatory**: Use 4-byte `0x27, 0xFF, 0xFF, 0x00, 0x00` (`65535`). Writing 2-byte `0x26, 0xFF, 0xFF` is interpreted as signed `-1` by strict HID parsers and breaks the report.
-2. **Use 1-slot sequential UTF-16 for Emoji — NOT 2-slot simultaneous**: Sending a non-BMP surrogate pair sequentially on a single 16-bit slot (`0xD83E` → `0xDD79`) cleanly commits `🥹` (`U+1F979`), and full ZWJ sequences (`👩🏻‍💻`, `🏳️‍🌈`, `🇨🇳`) work out of the box. Sending both halves in a 2-slot array (`E3`) emits stray replacement glyphs (`􏿽􏿽🥹`).
+2. **Single-slot and two-slot emoji tests**. Notes displayed `🥹` (`U+1F979`) when the firmware sent `0xD83E` → `0xDD79` sequentially in one 16-bit slot. The tested sequences (`👩🏻‍💻`, `🏳️‍🌈`, `🇨🇳`) also displayed correctly. Sending both halves together in two slots (`E3`) produced two extra glyphs (`􏿽􏿽🥹`).
 3. **Fast-switch reduces report count for distinct code units**: iOS commits each new code unit when the 16-bit value changes. You only need to send a `0x0000` release report **between identical consecutive code units** (e.g. `好好`) and at the end of a string — reaching **48/48 CJK chars visually intact after a 245 ms sender call (195.9 chars/s sender pacing rate)** over BLE.
-4. **Bypasses active CJK IME composition**: Even while iOS is on a Chinese Pinyin keyboard, Latin letters and punctuation sent via `0x10` commit verbatim without opening the Pinyin candidate bar.
+4. **Chinese 9-key Pinyin**: In the iPhone test, Notes inserted letters and punctuation sent via `0x10` directly without opening the Pinyin candidate bar.
 5. **Tiny GATT footprint (29 bytes)**: Easily fits inside the 512-byte BLE GATT Report Map limit alongside standard Mouse, Keyboard, Consumer Control, and Multi-Touch Digitizer collections.
 6. **Clean split with standard Keyboard (`0x07`)**: Keep `Usage Page 0x07` for shortcuts and navigation (`Cmd+C/V/A`, Backspace, arrow keys, Escape) and route all printable/multiline UTF-8 text through `Usage Page 0x10`.
 
@@ -125,9 +137,9 @@ arduino-cli compile -b "$FQBN" firmware/ios_ble_hid_unicode
 arduino-cli upload  -b "$FQBN" -p <PORT> firmware/ios_ble_hid_unicode
 ```
 
-### Usage
+### Reproduce the iPhone demo
 1. On iPhone, open **Settings › Bluetooth** and pair with **`ESP32-Unicode-v2`**.
-2. Focus any text input (Notes, Safari, WeChat, etc.).
+2. Open a blank note in Apple Notes and focus the text field.
 3. Open the USB CDC serial console (`115200` baud) and send line commands:
    - `1` — Emoji & surrogate pair tests (`E1`–`E4`)
    - `2` — 7 scripts, symbols, repeated chars & `LF/CR/TAB` (`M1`–`M3`, `C1`–`C3`)
@@ -139,7 +151,7 @@ arduino-cli upload  -b "$FQBN" -p <PORT> firmware/ios_ble_hid_unicode
 ---
 
 ## Known Limitations
-- **Apple-platform behavior**: Relies on Apple's `IOHIDFamily` support for `kHIDPage_Unicode (0x10)`. Windows and Linux (`evdev`) generally ignore HID Page `0x10`.
+- **Host support** depends on how the OS and app handle HID Unicode reports (`kHIDPage_Unicode = 0x10`). To check a new setup, focus a blank note and send `w:Hello 好好 🥹` over serial. Check both repeated characters and the emoji.
 - **Shortcuts & editing keys**: Modifier combos (`Cmd+C/V/A`), Backspace, and arrow keys should remain on standard Keyboard (`Usage Page 0x07`).
 - **Production pacing**: While `5 ms` fast-switch passed 48/48 CJK chars with 0 drops in testing, `8–12 ms` is recommended as a conservative default for long paragraphs under congested BLE radio conditions.
 
@@ -151,7 +163,7 @@ arduino-cli upload  -b "$FQBN" -p <PORT> firmware/ios_ble_hid_unicode
 
 | Repository | Capability | HID Usage Page / Transport | Status |
 | :--- | :--- | :--- | :--- |
-| **[ios-ble-hid-unicode](https://github.com/chenshaorong0118/ios-ble-hid-unicode)** | Direct UTF-16LE Unicode & Emoji input (195.9 chars/s sender pacing) | `0x10` Unicode (BLE / USB-compatible) | Available |
+| **[ios-ble-hid-unicode](https://github.com/chenshaorong0118/ios-ble-hid-unicode)** | UTF-16LE Unicode & emoji input for iOS, iPadOS and macOS (iPhone test: 195.9 chars/s sender pacing) | `0x10` Unicode (BLE / USB-compatible) | Available |
 | **[ios-ble-hid-multitouch](https://github.com/chenshaorong0118/ios-ble-hid-multitouch)** | 5-finger absolute multi-touch & 4-orientation mapping | `0x0D` Digitizer + `0x0C` Consumer (BLE / USB-compatible) | Available |
 | **[ios-ble-hid-bci](https://github.com/chenshaorong0118/ios-ble-hid-bci)** | Bidirectional Apple BCI UI scan feedback & index selection | `0x60` BCI (BLE / USB-compatible) | Available |
 | **[ios-ble-ancs](https://github.com/chenshaorong0118/ios-ble-ancs)** | ANCS notification/OTP/call client + HID `0x10` coexistence | BLE ANCS + `0x10` Unicode | Available |
