@@ -1,6 +1,8 @@
-# ios-hid-unicode — BLE HID Unicode input for iOS, iPadOS and macOS
+# ios-hid-unicode — BLE and USB HID Unicode input for iOS, iPadOS and macOS
 
 [English](README.md) | [简体中文](README.zh-CN.md)
+
+**[Wired USB HID](#wired-usb-hid)** · [Standalone sketch](firmware/ios_usb_hid_unicode/ios_usb_hid_unicode.ino) with separate UART0 control. Device results below are for BLE. USB device testing is pending.
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25009719.svg)](https://doi.org/10.5281/zenodo.25009719)
 
@@ -123,7 +125,23 @@ Verified on an unjailbroken **iPhone 17 Pro (iOS 27)** in Apple Notes over BLE H
 
 ---
 
+## Wired USB HID
+
+Use ESP32-S3 with Arduino ESP32 3.3.12, USB-OTG (TinyUSB) and CDC On Boot disabled. Flash from the computer first. Connect native USB to the target acting as USB host using a data cable and host adapter if needed. Send commands via the onboard UART bridge or a separate 3.3 V UART adapter (UART0, 115200 8N1, cross TX/RX, common ground, leave external adapter VCC disconnected). Check the board schematic to avoid backfeeding power. No BLE pairing.
+
+```sh
+arduino-cli compile -b esp32:esp32:esp32s3:USBMode=default,CDCOnBoot=default,FlashSize=4M,PSRAM=disabled,PartitionScheme=huge_app firmware/ios_usb_hid_unicode
+```
+
+Send one line at a time (up to 255 bytes, CR or LF) and wait for a reply. Send `s` first and check `usb=1 pending=0`. `OK` confirms report delivery only. A failed release blocks new commands and only the release is retried.
+
+Use `w:你好🙂` for sequential UTF-16LE units (ID 11), `pair:🙂` to test a supplementary character in one two-slot report (ID 12), or `enter` for keyboard Return (ID 10). Spaces after the colon are preserved. Malformed UTF-8 is rejected before typing. Each unit or pair is followed by a zero release. Test in an empty note. If a transfer fails, inspect the field before retrying because a prefix may have arrived.
+
+Offline protocol test from the repository root: `c++ -std=c++17 tools/test-usb.cpp -o test-usb && ./test-usb`.
+
 ## Quick Start (ESP32-S3)
+
+The steps below apply to the BLE sketch.
 
 ### Requirements
 - ESP32-S3 board (tested on ESP32-S3-PICO-1, 8 MB Flash / 8 MB OPI PSRAM)
@@ -163,12 +181,12 @@ arduino-cli upload  -b "$FQBN" -p <PORT> firmware/ios_ble_hid_unicode
 
 | Repository | Capability | HID Usage Page / Transport | Status |
 | :--- | :--- | :--- | :--- |
-| **[ios-hid-unicode](https://github.com/chenshaorong0118/ios-hid-unicode)** | UTF-16LE Unicode & emoji input for iOS, iPadOS and macOS (iPhone test: 195.9 chars/s sender pacing) | `0x10` Unicode (BLE / USB-compatible) | Available |
+| **[ios-hid-unicode](https://github.com/chenshaorong0118/ios-hid-unicode)** | UTF-16LE Unicode & emoji input for iOS, iPadOS and macOS (iPhone test: 195.9 chars/s sender pacing) | `0x10` Unicode (BLE / experimental USB HID) | Available |
 | **[ios-hid-multitouch](https://github.com/chenshaorong0118/ios-hid-multitouch)** | Absolute multi-touch, four orientations | BLE (5/12 contacts) · USB HID (5 contacts, experimental) | Available |
-| **[ios-hid-bci](https://github.com/chenshaorong0118/ios-hid-bci)** | Bidirectional Apple BCI UI scan feedback & index selection | `0x60` BCI (BLE / USB-compatible) | Available |
+| **[ios-hid-bci](https://github.com/chenshaorong0118/ios-hid-bci)** | Bidirectional Apple BCI UI scan feedback & index selection | `0x60` BCI (BLE / experimental USB HID) | Available |
 | **[ios-ble-ancs](https://github.com/chenshaorong0118/ios-ble-ancs)** | ANCS notification/OTP/call client + HID `0x10` coexistence | BLE ANCS + `0x10` Unicode | Available |
 | `ios-ble-hid-braille` | VoiceOver Braille display feedback *(research)* | `0x41` Braille | Planned |
-| **[ios-hid-telephony](https://github.com/chenshaorong0118/ios-hid-telephony)** | Telephony & Consumer system control matrix | `0x0B` Telephony + `0x0C` Consumer (BLE / USB-compatible) | Available |
+| **[ios-hid-telephony](https://github.com/chenshaorong0118/ios-hid-telephony)** | Telephony & Consumer system control matrix | `0x0B` Telephony + `0x0C` Consumer (BLE / experimental USB HID) | Available |
 
 ---
 
