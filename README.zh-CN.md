@@ -1,4 +1,4 @@
-# ios-ble-hid-unicode — 面向 iOS、iPadOS 和 macOS 的蓝牙 HID Unicode 输入方案
+# ios-hid-unicode — 面向 iOS、iPadOS 和 macOS 的蓝牙 HID Unicode 输入方案
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
@@ -163,12 +163,12 @@ arduino-cli upload  -b "$FQBN" -p <PORT> firmware/ios_ble_hid_unicode
 
 | 仓库 | 核心能力 | HID Usage Page / 传输 | 状态 |
 | :--- | :--- | :--- | :--- |
-| **[ios-ble-hid-unicode](https://github.com/chenshaorong0118/ios-ble-hid-unicode)** | iOS、iPadOS 和 macOS 的 UTF-16LE Unicode 与 Emoji 输入（iPhone 测试发送端速率 195.9 字/秒） | `0x10` Unicode（BLE / 兼容 USB） | 已发布 |
-| **[ios-ble-hid-multitouch](https://github.com/chenshaorong0118/ios-ble-hid-multitouch)** | 5 指绝对多点触控 + 4 方向横竖屏映射 | `0x0D` Digitizer + `0x0C` Consumer（BLE / 兼容 USB） | 已发布 |
-| **[ios-ble-hid-bci](https://github.com/chenshaorong0118/ios-ble-hid-bci)** | 苹果脑机接口双向 UI 扫描反馈与编号选控 | `0x60` BCI（BLE / 兼容 USB） | 已发布 |
+| **[ios-hid-unicode](https://github.com/chenshaorong0118/ios-hid-unicode)** | iOS、iPadOS 和 macOS 的 UTF-16LE Unicode 与 Emoji 输入（iPhone 测试发送端速率 195.9 字/秒） | `0x10` Unicode（BLE / 兼容 USB） | 已发布 |
+| **[ios-hid-multitouch](https://github.com/chenshaorong0118/ios-hid-multitouch)** | 绝对多点触控与四方向映射 | BLE（5/12 指）· USB HID（实验版 5 指） | 已发布 |
+| **[ios-hid-bci](https://github.com/chenshaorong0118/ios-hid-bci)** | 苹果脑机接口双向 UI 扫描反馈与编号选控 | `0x60` BCI（BLE / 兼容 USB） | 已发布 |
 | **[ios-ble-ancs](https://github.com/chenshaorong0118/ios-ble-ancs)** | ANCS 通知/验证码/来电客户端 + HID `0x10` 共存 | BLE ANCS + `0x10` Unicode | 已发布 |
 | `ios-ble-hid-braille` | VoiceOver 盲文显示器输出解析 *(规划中)* | `0x41` Braille | 规划中 |
-| **[ios-ble-hid-telephony](https://github.com/chenshaorong0118/ios-ble-hid-telephony)** | 电话与 Consumer 系统快捷键实测矩阵 | `0x0B` Telephony + `0x0C` Consumer（BLE / 兼容 USB） | 已发布 |
+| **[ios-hid-telephony](https://github.com/chenshaorong0118/ios-hid-telephony)** | 电话与 Consumer 系统快捷键实测矩阵 | `0x0B` Telephony + `0x0C` Consumer（BLE / 兼容 USB） | 已发布 |
 
 ---
 

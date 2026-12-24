@@ -1,4 +1,4 @@
-# ios-ble-hid-unicode — BLE HID Unicode input for iOS, iPadOS and macOS
+# ios-hid-unicode — BLE HID Unicode input for iOS, iPadOS and macOS
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
@@ -163,12 +163,12 @@ arduino-cli upload  -b "$FQBN" -p <PORT> firmware/ios_ble_hid_unicode
 
 | Repository | Capability | HID Usage Page / Transport | Status |
 | :--- | :--- | :--- | :--- |
-| **[ios-ble-hid-unicode](https://github.com/chenshaorong0118/ios-ble-hid-unicode)** | UTF-16LE Unicode & emoji input for iOS, iPadOS and macOS (iPhone test: 195.9 chars/s sender pacing) | `0x10` Unicode (BLE / USB-compatible) | Available |
-| **[ios-ble-hid-multitouch](https://github.com/chenshaorong0118/ios-ble-hid-multitouch)** | 5-finger absolute multi-touch & 4-orientation mapping | `0x0D` Digitizer + `0x0C` Consumer (BLE / USB-compatible) | Available |
-| **[ios-ble-hid-bci](https://github.com/chenshaorong0118/ios-ble-hid-bci)** | Bidirectional Apple BCI UI scan feedback & index selection | `0x60` BCI (BLE / USB-compatible) | Available |
+| **[ios-hid-unicode](https://github.com/chenshaorong0118/ios-hid-unicode)** | UTF-16LE Unicode & emoji input for iOS, iPadOS and macOS (iPhone test: 195.9 chars/s sender pacing) | `0x10` Unicode (BLE / USB-compatible) | Available |
+| **[ios-hid-multitouch](https://github.com/chenshaorong0118/ios-hid-multitouch)** | Absolute multi-touch, four orientations | BLE (5/12 contacts) · USB HID (5 contacts, experimental) | Available |
+| **[ios-hid-bci](https://github.com/chenshaorong0118/ios-hid-bci)** | Bidirectional Apple BCI UI scan feedback & index selection | `0x60` BCI (BLE / USB-compatible) | Available |
 | **[ios-ble-ancs](https://github.com/chenshaorong0118/ios-ble-ancs)** | ANCS notification/OTP/call client + HID `0x10` coexistence | BLE ANCS + `0x10` Unicode | Available |
 | `ios-ble-hid-braille` | VoiceOver Braille display feedback *(research)* | `0x41` Braille | Planned |
-| **[ios-ble-hid-telephony](https://github.com/chenshaorong0118/ios-ble-hid-telephony)** | Telephony & Consumer system control matrix | `0x0B` Telephony + `0x0C` Consumer (BLE / USB-compatible) | Available |
+| **[ios-hid-telephony](https://github.com/chenshaorong0118/ios-hid-telephony)** | Telephony & Consumer system control matrix | `0x0B` Telephony + `0x0C` Consumer (BLE / USB-compatible) | Available |
 
 ---
 
