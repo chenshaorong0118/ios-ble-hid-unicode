@@ -132,109 +132,182 @@ static bool bleNotify(int idx, const void *data, size_t len) {
 struct Transport {
   bool useUsb;
 
-  void kbd(uint8_t mod, uint8_t kc, int downMs = 20, int upMs = 20) const {
+  bool kbd(uint8_t mod, uint8_t kc, int downMs = 20, int upMs = 20) const {
     if (useUsb) {
-      usbHid.sendKbd(mod, kc);
-      delay(downMs);
-      usbHid.sendKbd(0, 0);
+      bool ok = usbHid.sendKbd(mod, kc);
+      if (ok) delay(downMs);
+      bool up = usbHid.sendKbd(0, 0);
       delay(upMs);
+      return ok && up;
     } else {
       uint8_t down[8] = {mod, 0, kc, 0, 0, 0, 0, 0}, up[8] = {};
-      bleNotify(0, down, 8);
-      delay(downMs);
-      bleNotify(0, up, 8);
+      bool ok = bleNotify(0, down, 8);
+      if (ok) delay(downMs);
+      bool rel = bleNotify(0, up, 8);
       delay(upMs);
+      return ok && rel;
     }
   }
 
-  void uni1Raw(uint16_t cp) const {
+  bool uni1Raw(uint16_t cp) const {
     if (useUsb) {
-      usbHid.sendUni1(cp);
+      return usbHid.sendUni1(cp);
     } else {
       uint8_t r[2] = {(uint8_t)(cp & 0xFF), (uint8_t)(cp >> 8)};
-      bleNotify(1, r, 2);
+      return bleNotify(1, r, 2);
     }
   }
 
-  void uni1Tap(uint16_t cp, int downMs = 15, int upMs = 15) const {
-    uni1Raw(cp);
-    delay(downMs);
-    uni1Raw(0);
+  bool uni1Tap(uint16_t cp, int downMs = 15, int upMs = 15) const {
+    bool ok = uni1Raw(cp);
+    if (ok) delay(downMs);
+    bool rel = uni1Raw(0);
     delay(upMs);
+    return ok && rel;
   }
 
-  void uni2Tap(uint16_t a, uint16_t b, int downMs = 25, int upMs = 25) const {
+  bool uni2Tap(uint16_t a, uint16_t b, int downMs = 25, int upMs = 25) const {
     if (useUsb) {
-      usbHid.sendUni2(a, b);
-      delay(downMs);
-      usbHid.sendUni2(0, 0);
+      bool ok = usbHid.sendUni2(a, b);
+      if (ok) delay(downMs);
+      bool rel = usbHid.sendUni2(0, 0);
       delay(upMs);
+      return ok && rel;
     } else {
       uint8_t down[4] = {(uint8_t)(a & 0xFF), (uint8_t)(a >> 8), (uint8_t)(b & 0xFF), (uint8_t)(b >> 8)};
       uint8_t up[4] = {};
-      bleNotify(2, down, 4);
-      delay(downMs);
-      bleNotify(2, up, 4);
+      bool ok = bleNotify(2, down, 4);
+      if (ok) delay(downMs);
+      bool rel = bleNotify(2, up, 4);
       delay(upMs);
+      return ok && rel;
     }
   }
 
-  // Decode UTF-8 -> UTF-16 code units and send via Report ID 2 (uni1)
-  // If fastSwitch=true, only send 0x0000 lift between identical consecutive code units (and at end)
-  uint32_t sendUtf8(const char *s, int downMs = 15, int upMs = 15, bool fastSwitch = false, bool mapNewlineToEnter = false) const {
+  // Strict RFC 3629 UTF-8 decoder: rejects overlong, truncated, surrogate, and >U+10FFFF.
+  static bool decodeUtf8(const uint8_t *&p, uint32_t &cp) {
+    uint8_t b = *p++;
+    if (b < 0x80) {
+      cp = b;
+      return true;
+    }
+    if (b < 0xC2 || b > 0xF4) return false;
+    int n = b < 0xE0 ? 1 : (b < 0xF0 ? 2 : 3);
+    cp = b & (uint8_t)(0x3F >> n);
+    for (int i = 0; i < n; ++i) {
+      uint8_t c = *p;
+      if ((c & 0xC0) != 0x80) return false;
+      cp = (cp << 6) | (c & 0x3F);
+      ++p;
+    }
+    if (n == 2 && cp < 0x800) return false;
+    if (n == 3 && (cp < 0x10000 || cp > 0x10FFFF)) return false;
+    if (cp >= 0xD800 && cp <= 0xDFFF) return false;
+    return true;
+  }
+
+  static bool validateUtf8(const char *s, size_t *unitCount = nullptr) {
+    size_t units = 0;
+    const uint8_t *p = (const uint8_t *)s;
+    while (*p) {
+      uint32_t cp = 0;
+      if (!decodeUtf8(p, cp)) return false;
+      units += (cp <= 0xFFFF) ? 1 : 2;
+    }
+    if (unitCount) *unitCount = units;
+    return true;
+  }
+
+  // Decode UTF-8 -> UTF-16 code units and send via Report ID 2 (uni1).
+  // Validates the full string before typing anything and stops on the first transport failure.
+  // If fastSwitch=true, only send 0x0000 lift between identical consecutive code units (and at end).
+  bool sendUtf8(const char *s, int downMs = 15, int upMs = 15, bool fastSwitch = false,
+                bool mapNewlineToEnter = false, uint32_t *elapsedMs = nullptr,
+                size_t *sentUnits = nullptr, size_t *totalUnits = nullptr) const {
+    if (elapsedMs) *elapsedMs = 0;
+    if (sentUnits) *sentUnits = 0;
+    if (totalUnits) *totalUnits = 0;
+    size_t total = 0;
+    if (!validateUtf8(s, &total)) return false;
+    if (totalUnits) *totalUnits = total;
+
     uint32_t t0 = millis();
     uint16_t prev = 0;
+    size_t sent = 0;
     const uint8_t *p = (const uint8_t *)s;
-    auto emitUnit = [&](uint16_t u) {
+
+    auto releaseIfHeld = [&]() {
+      if (fastSwitch && prev != 0) {
+        uni1Raw(0);
+        delay(upMs);
+        prev = 0;
+      }
+    };
+
+    auto emitUnit = [&](uint16_t u) -> bool {
       if (mapNewlineToEnter && u == 0x000A) {
-        if (fastSwitch && prev != 0) { uni1Raw(0); delay(upMs); prev = 0; }
-        kbd(0, 0x28, downMs, upMs);
-        return;
+        if (fastSwitch && prev != 0) {
+          if (!uni1Raw(0)) return false;
+          delay(upMs);
+          prev = 0;
+        }
+        if (!kbd(0, 0x28, downMs, upMs)) return false;
+        sent++;
+        return true;
       }
       if (fastSwitch) {
         if (prev == u) {
-          uni1Raw(0);
+          if (!uni1Raw(0)) return false;
           delay(upMs);
+          prev = 0;
         }
-        uni1Raw(u);
+        if (!uni1Raw(u)) {
+          releaseIfHeld();
+          return false;
+        }
         delay(downMs);
         prev = u;
       } else {
-        uni1Tap(u, downMs, upMs);
+        if (!uni1Tap(u, downMs, upMs)) return false;
       }
+      sent++;
+      return true;
     };
+
     while (*p) {
       uint32_t cp = 0;
-      if (*p < 0x80) {
-        cp = *p++;
-      } else if ((*p & 0xE0) == 0xC0 && p[1]) {
-        cp = ((*p & 0x1F) << 6) | (p[1] & 0x3F);
-        p += 2;
-      } else if ((*p & 0xF0) == 0xE0 && p[1] && p[2]) {
-        cp = ((*p & 0x0F) << 12) | ((p[1] & 0x3F) << 6) | (p[2] & 0x3F);
-        p += 3;
-      } else if ((*p & 0xF8) == 0xF0 && p[1] && p[2] && p[3]) {
-        cp = ((*p & 0x07) << 18) | ((p[1] & 0x3F) << 12) | ((p[2] & 0x3F) << 6) | (p[3] & 0x3F);
-        p += 4;
-      } else {
-        p++;
-        continue;
+      if (!decodeUtf8(p, cp)) {
+        releaseIfHeld();
+        if (sentUnits) *sentUnits = sent;
+        if (elapsedMs) *elapsedMs = millis() - t0;
+        return false;
       }
       if (cp <= 0xFFFF) {
-        emitUnit((uint16_t)cp);
+        if (!emitUnit((uint16_t)cp)) {
+          if (sentUnits) *sentUnits = sent;
+          if (elapsedMs) *elapsedMs = millis() - t0;
+          return false;
+        }
       } else {
         cp -= 0x10000;
         uint16_t hi = (uint16_t)(0xD800 | (cp >> 10));
         uint16_t lo = (uint16_t)(0xDC00 | (cp & 0x3FF));
-        emitUnit(hi);
-        emitUnit(lo);
+        if (!emitUnit(hi) || !emitUnit(lo)) {
+          releaseIfHeld();
+          if (sentUnits) *sentUnits = sent;
+          if (elapsedMs) *elapsedMs = millis() - t0;
+          return false;
+        }
       }
     }
+    bool ok = true;
     if (fastSwitch && prev != 0) {
-      uni1Raw(0);
+      ok = uni1Raw(0);
       delay(upMs);
     }
-    return millis() - t0;
+    if (sentUnits) *sentUnits = sent;
+    if (elapsedMs) *elapsedMs = millis() - t0;
+    return ok;
   }
 };
 
@@ -293,20 +366,21 @@ static void testSpeed(bool useUsb) {
   Transport tr{useUsb};
   Serial.printf("[%s] Test 3: Speed benchmark (48 chars each)\n", tr.useUsb ? "USB" : "BLE");
 
+  uint32_t d1 = 0, d2 = 0, d3 = 0, d4 = 0;
   tr.sendUtf8("S1(15+15ms): ", 15, 15);
-  uint32_t d1 = tr.sendUtf8(SPEED_STR, 15, 15, false);
+  tr.sendUtf8(SPEED_STR, 15, 15, false, false, &d1);
   tr.kbd(0, 0x28);
 
   tr.sendUtf8("S2(8+8ms): ", 15, 15);
-  uint32_t d2 = tr.sendUtf8(SPEED_STR, 8, 8, false);
+  tr.sendUtf8(SPEED_STR, 8, 8, false, false, &d2);
   tr.kbd(0, 0x28);
 
   tr.sendUtf8("S3(fastSwitch 12ms): ", 15, 15);
-  uint32_t d3 = tr.sendUtf8(SPEED_STR, 12, 12, true);
+  tr.sendUtf8(SPEED_STR, 12, 12, true, false, &d3);
   tr.kbd(0, 0x28);
 
   tr.sendUtf8("S4(fastSwitch 5ms): ", 15, 15);
-  uint32_t d4 = tr.sendUtf8(SPEED_STR, 5, 5, true);
+  tr.sendUtf8(SPEED_STR, 5, 5, true, false, &d4);
   tr.kbd(0, 0x28);
 
   Serial.printf("Timings: S1=%lums S2=%lums S3=%lums S4=%lums\n",
@@ -377,11 +451,13 @@ void setup() {
   setupBle();
 }
 
+static constexpr size_t SERIAL_LINE_LIMIT = 512;
 static bool lastBtn = HIGH;
 static String lineBuf;
+static bool lineInvalid = false;
 
 static void handleLine(String cmd) {
-  cmd.trim();
+  if (!cmd.startsWith("w:")) cmd.trim();
   if (!cmd.length()) return;
   if (cmd == "s") {
     Serial.printf("[STATUS] bleConn=%d enc=%d\n", bleConnHandle, bleEncrypted);
@@ -400,11 +476,25 @@ static void handleLine(String cmd) {
     testMultilingualAndCtrl(false);
     testSpeed(false);
   } else if (cmd.startsWith("w:")) {
-    if (bleConnHandle < 0) { Serial.println("[BLE] Not connected"); return; }
+    if (bleConnHandle < 0) { Serial.println("[ERR] BLE not connected"); return; }
     String txt = cmd.substring(2);
+    if (!txt.length()) {
+      Serial.println("[ERR] empty text");
+      return;
+    }
+    if (!Transport::validateUtf8(txt.c_str())) {
+      Serial.println("[ERR] invalid UTF-8");
+      return;
+    }
     Transport ble{false};
-    uint32_t ms = ble.sendUtf8(txt.c_str(), 12, 12, false, true);
-    Serial.printf("[BLE] Sent custom text in %lu ms\n", (unsigned long)ms);
+    uint32_t ms = 0;
+    size_t sentUnits = 0, totalUnits = 0;
+    if (ble.sendUtf8(txt.c_str(), 12, 12, false, true, &ms, &sentUnits, &totalUnits)) {
+      Serial.printf("[BLE] Sent custom text in %lu ms\n", (unsigned long)ms);
+    } else {
+      Serial.printf("[ERR] BLE send failed (%u/%u UTF-16 units)\n",
+                    (unsigned)sentUnits, (unsigned)totalUnits);
+    }
   } else {
     Serial.printf("Unknown cmd: %s\n", cmd.c_str());
   }
@@ -414,12 +504,15 @@ void loop() {
   while (Serial.available()) {
     char c = (char)Serial.read();
     if (c == '\n' || c == '\r') {
-      if (lineBuf.length()) {
+      if (lineInvalid) {
+        Serial.println("[ERR] invalid or oversized serial command");
+      } else if (lineBuf.length()) {
         handleLine(lineBuf);
-        lineBuf = "";
       }
-    } else if (lineBuf.length() < 512) {
-      lineBuf += c;
+      lineBuf = "";
+      lineInvalid = false;
+    } else if (c == '\0' || lineBuf.length() >= SERIAL_LINE_LIMIT || !lineBuf.concat(c)) {
+      lineInvalid = true;
     }
   }
 
